@@ -4,47 +4,50 @@ class TeamsController < ApplicationController
 
   load_and_authorize_resource class: Team
 
-
   def index
-    @teams = Team.all
+    @students = Student.where(semester_id: session[:last_viewed_semester_id]).order(:full_name)
+    @teams = Team.where(semester_id: session[:last_viewed_semester_id])
+    @team = Team.new
     render :index
   end
 
   def show
-    @team_members = @team.users
-    @repositories = @team.repositories
+    @team_members = @team.students
     render :show
   end
 
   def new
     @team = Team.new
-    @semesters = Semester.all
   end
 
   def create
     @team = Team.new(team_params)
+    @team.semester = Semester.find(session[:last_viewed_semester_id])
     authorize! :create, @team
 
     if @team.save
-      redirect_to @team, notice: 'Team was successfully created.'
+      redirect_to teams_path, notice: 'Team was successfully created.'
     else
       @semesters = Semester.all
-      render :new
+      @teams = Team.all 
+      render :index
     end
   end
 
   def edit
     @semesters = Semester.all
-    @users = User.where.not(id: @team.user_ids)
+    @students = Student.where.not(id: @team.student_ids)
   end
-
+  
   def update
     if @team.update(team_params)
-      redirect_to @team, notice: 'Team was successfully updated.'
+      redirect_to teams_path, notice: 'Team was successfully updated.'
     else
-      @semesters = Semester.all
-      @users = User.where.not(id: @team.user_ids)
-      render :edit
+      @current_semester = session[:last_viewed_semester_id]
+      @students = Student.where.not(id: @team.student_ids)
+      # Re-render the whole index so the modal + errors appear like "new"
+      @teams = Team.all
+      render :index, status: :unprocessable_entity
     end
   end
 
@@ -56,22 +59,22 @@ class TeamsController < ApplicationController
 
   def add_member
     authorize! :update, @team
-    @user = User.find(params[:user_id])
+    @student = Student.find(params[:student_id])
 
-    user_team = UserTeam.new(user: @user, team: @team)
+    student_team = StudentTeam.new(student: @student, team: @team)
 
-    if user_team.save
-      redirect_to edit_team_path(@team), notice: 'Member was successfully added to the team.'
+    if student_team.save
+      redirect_to teams_path, notice: 'Member was successfully added to the team.'
     else
-      redirect_to edit_team_path(@team), alert: 'Failed to add member to the team.'
+      redirect_to teams_path, alert: 'Failed to add member to the team.'
     end
   end
 
   def remove_member
     authorize! :update, @team
-    @user_team = UserTeam.find_by(user_id: params[:user_id], team_id: @team.id)
+    @student_team = StudentTeam.find_by(student_id: params[:student_id], team_id: @team.id)
 
-    if @user_team&.destroy
+    if @student_team&.destroy
       redirect_to edit_team_path(@team), notice: 'Member was successfully removed from the team.'
     else
       redirect_to edit_team_path(@team), alert: 'Failed to remove member from the team.'
@@ -85,6 +88,6 @@ class TeamsController < ApplicationController
   end
 
   def team_params
-    params.require(:team).permit(:name, :description, :semester_id, :github_token)
+    params.require(:team).permit(:name, :description, :github_token, :repo_url, :project_board_url, :timesheet_url, :client_notes_url, student_ids: [])
   end
 end
