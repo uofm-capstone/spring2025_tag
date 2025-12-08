@@ -26,6 +26,13 @@ User.find_or_create_by(email: "BrandonBooth@admin.com") do |user|
   user.role = :admin
 end
 
+# Admin for Derron Dowdy
+User.find_or_create_by(email: "Dmdowdy@memphis.edu") do |user|
+  user.password = "Admin789!"
+  user.admin = true
+  user.role = :admin
+end
+
 # Adding more seed data
 
 # Teaching Assistants
@@ -39,26 +46,31 @@ User.find_or_create_by(email: "smith.jame@ta.edu") do |user|
   user.role = :ta
 end
 
+=begin
+
 # Students
-students = [
-  { email: "john.doe@student.edu", password: "Student123!" },
-  { email: "jane.smith@student.edu", password: "Student456!" },
-  { email: "naitik.kaythwal@student.edu", password: "StudentJKL!" },
-  { email: "purav.patel@student.edu", password: "StudentMNO!" },
-  { email: "hitham.rizeq@student.edu", password: "StudentPQR!" },
-  { email: "mcneil.mccarley@student.edu", password: "StudentDEF!" },
-  { email: "jonnie.nguyen@student.edu", password: "Student789!" },
-  { email: "tyler.howell@student.edu", password: "StudentABC!" },
-  { email: "lawrence.jones@student.edu", password: "StudentGHI!" },
+emails = [
+  "john.doe@student.edu",
+  "jane.smith@student.edu",
+  "naitik.kaythwal@student.edu",
+  "purav.patel@student.edu",
+  "hitham.rizeq@student.edu",
+  "mcneil.mccarley@student.edu",
+  "jonnie.nguyen@student.edu",
+  "tyler.howell@student.edu",
+  "lawrence.jones@student.edu",
 ]
 
-students.each do |student_data|
-  User.find_or_create_by(email: student_data[:email]) do |user|
-    user.password = student_data[:password]
-    user.role = :student
+emails.each do |raw|
+  email = raw.downcase.strip
+  Student.find_or_create_by!(email: email) do |s|
+    user = email.split("@").first
+    first, last = user.split(".", 2)
+    s.full_name = [first, last].compact.map { _1.capitalize }.join(" ")
+    # leave github_username/team_id nil to avoid unique(team_id, github_username)
   end
 end
-
+  
 # Guest users
 guests = [
   { email: "client1@company.com", password: "GuestPass1!" },
@@ -73,4 +85,5 @@ guests.each do |guest_data|
     user.password = guest_data[:password]
     user.role = :guest
   end
-end
+
+=end
